@@ -29,14 +29,14 @@ function starTex() {
   });
 }
 
-// soft round snowflake: bright core with a faint cool-blue halo so it also reads against white snow
+// fine real-snow speck: small bright dot with a wide soft fade, slightly cool tint at the rim
 function snowTex() {
   return canvasTex(64, 64, (ctx, w, h) => {
     const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
     g.addColorStop(0, 'rgba(255,255,255,1)');
-    g.addColorStop(0.42, 'rgba(255,255,255,0.96)');
-    g.addColorStop(0.72, 'rgba(222,236,255,0.72)');
-    g.addColorStop(1, 'rgba(168,200,246,0)');
+    g.addColorStop(0.28, 'rgba(255,255,255,0.86)');
+    g.addColorStop(0.55, 'rgba(232,242,255,0.42)');
+    g.addColorStop(1, 'rgba(214,232,255,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
   });
 }
@@ -194,16 +194,16 @@ export function buildAtmosphere() {
     });
   }
 
-  // --- snowfall: chunky flakes with clamped screen size so they read at every zoom level ---
+  // --- snowfall: many fine flakes, depth-scaled to real size, with a small screen-space floor so distant snow still reads ---
   {
     const r = rng(808);
-    const N = 1150;
+    const N = 2400;
     const base = new Float32Array(N * 3), spd = new Float32Array(N * 2), pos = new Float32Array(N * 3);
     const aS = new Float32Array(N), aPh = new Float32Array(N);
     for (let i = 0; i < N; i++) {
       base[i * 3] = r() * 34; base[i * 3 + 1] = r() * 20; base[i * 3 + 2] = r() * 34;
-      spd[i * 2] = 0.75 + r() * 1.05; spd[i * 2 + 1] = r() * 6.28;
-      aS[i] = 0.55 + r() * 1.1; aPh[i] = r() * 6.28;
+      spd[i * 2] = 0.7 + r() * 0.95; spd[i * 2 + 1] = r() * 6.28;
+      aS[i] = 0.3 + Math.pow(r(), 2.4) * 1.1; aPh[i] = r() * 6.28;
       pos[i * 3] = base[i * 3] - 17; pos[i * 3 + 1] = base[i * 3 + 1]; pos[i * 3 + 2] = base[i * 3 + 2] - 17;
     }
     const geo = new THREE.BufferGeometry();
@@ -216,10 +216,10 @@ export function buildAtmosphere() {
         uMap: { value: snowTex() },
         uTime: { value: 0 },
         uScale: { value: 900 },
-        uSize: { value: 0.34 },
-        uMinPx: { value: 2.0 },
-        uMaxPx: { value: 18.0 },
-        uOpacity: { value: 0.95 },
+        uSize: { value: 0.15 },
+        uMinPx: { value: 1.3 },
+        uMaxPx: { value: 7.5 },
+        uOpacity: { value: 0.82 },
       },
       vertexShader: /* glsl */`
         attribute float aS, aPh;
@@ -227,8 +227,10 @@ export function buildAtmosphere() {
         varying float vA;
         void main() {
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          gl_PointSize = clamp(uSize * aS * uScale / max(0.5, -mv.z), uMinPx, uMaxPx);
-          vA = 0.74 + 0.26 * sin(uTime * 1.9 + aPh);
+          float dist = max(0.5, -mv.z);
+          gl_PointSize = clamp(uSize * aS * uScale / dist, uMinPx, uMaxPx);
+          vA = 0.8 + 0.2 * sin(uTime * 2.2 + aPh);
+          vA *= smoothstep(0.9, 3.2, dist);
           gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: /* glsl */`
@@ -275,7 +277,7 @@ export function buildAtmosphere() {
       geo.attributes.position.needsUpdate = true;
       mat.uniforms.uTime.value = t;
       mat.uniforms.uScale.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360));
-      mat.uniforms.uOpacity.value = 0.95 * (1 - 0.28 * cloud);
+      mat.uniforms.uOpacity.value = 0.82 * (1 - 0.28 * cloud);
     }
   });
 
