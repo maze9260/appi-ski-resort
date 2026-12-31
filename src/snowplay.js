@@ -3,6 +3,7 @@ import { P, T, add, box, cyl, sph, cone, plane, torus, group, outline, glow, onU
 import { tex, labelTex } from './textures.js';
 import { gableRoof, lampPost, bunting } from './kit.js';
 import { steam } from './atmosphere.js';
+import { roughen } from './plants.js';
 
 function signBoard(parent, x, z, ry, text, o = {}) {
   const g = group(parent, x, o.y || 0, z, ry, 'sign');
@@ -74,10 +75,10 @@ export function buildSnowPlay(scene) {
       box(s, 0.07, 0.2, 0.04, scarfCol, 0.1, 0.52, 0.1, { ol: 1.0, rz: -0.15 });
       return s;
     };
-    snowman(5.75, 5.55, 0.3, P.red, P.flagBlue);
-    snowman(3.55, 8.95, 0.5, 0x4c86e0, P.flagRed);
-    snowman(6.55, 9.25, -0.4, 0x45b07c, P.flagYellow);
-    snowman(6.62, 8.2, -0.9, 0x9a9da6, P.flagOrange);
+    snowman(5.75, 5.55, 0.3, 0x9a3f33, 0xe6ddc9);
+    snowman(3.55, 8.95, 0.5, 0x2e4059, 0xb8382f);
+    snowman(6.55, 9.25, -0.4, 0x5d6347, 0xcf9c3e);
+    snowman(6.62, 8.2, -0.9, 0x8a8f99, 0xa85a32);
 
     // bunting poles + flags over the play land
     for (const [px, pz] of [[3.2, 5.15], [7.0, 5.15], [3.2, 9.4], [7.0, 9.4]]) cyl(g, 0.028, 0.034, 1.15, P.wood, px, 0.575, pz, { ol: 1.15, seg: 6 });
@@ -181,14 +182,19 @@ export function buildSnowPlay(scene) {
       const t = group(g, x, 0, z, ry, 'forest-tree');
       // big trunk
       cyl(t, 0.1, 0.17, 2.05, P.bark, 0, 1.02, 0, { ol: 1.4, seg: 10 });
-      // frosted conifer crown above the deck
-      cone(t, 0.78, 0.95, P.fir, 0, 2.3, 0, { ol: 1.35, seg: 11 });
-      cone(t, 0.62, 0.85, P.firMid, 0, 2.85, 0, { ol: 1.3, seg: 11 });
-      cone(t, 0.44, 0.75, P.fir, 0, 3.38, 0, { ol: 1.25, seg: 11 });
-      // snow on each tier
-      cone(t, 0.52, 0.42, P.roofSnow, 0, 2.66, 0, { ol: false, seg: 11, cast: false });
-      cone(t, 0.42, 0.38, P.roofSnow, 0, 3.13, 0, { ol: false, seg: 11, cast: false });
-      cone(t, 0.31, 0.44, P.roofSnow, 0, 3.62, 0, { ol: false, seg: 11, cast: false });
+      // frosted conifer crown above the deck: one scalloped lathe silhouette instead of stacked cones
+      const prof = [
+        [0.07, 0.0], [0.78, 0.14], [0.55, 0.44],
+        [0.66, 0.62], [0.46, 0.90],
+        [0.54, 1.04], [0.34, 1.30],
+        [0.40, 1.42], [0.22, 1.64],
+        [0.26, 1.74], [0.11, 1.96], [0.0, 2.12],
+      ];
+      add(t, roughen(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 12), 0.05), P.fir, 0, 2.0, 0, { ol: 1.3 });
+      // snow skirts: pad base just above each profile shoulder, radius clearing it
+      for (const [pr, py] of [[0.83, 0.27], [0.71, 0.745], [0.59, 1.16], [0.45, 1.535], [0.30, 1.85]]) {
+        cone(t, pr, 0.13, P.roofSnow, 0, 2.0 + py, 0, { ol: false, seg: 14, cast: false });
+      }
       // deck platform + railing
       cyl(t, 0.56, 0.56, 0.07, P.woodMid, 0, ph, 0, { ol: 1.35, seg: 14 });
       for (let i = 0; i < 8; i++) {

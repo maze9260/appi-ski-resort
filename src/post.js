@@ -10,7 +10,7 @@ import { renderer, scene, camera } from './core.js';
 export const postCfg = {
   bloom: { strength: 0.16, radius: 0.42, threshold: 0.98 },
   grade: {
-    sat: 1.10, contrast: 1.05,
+    sat: 1.04, contrast: 1.04,
     lift: [0.0, 0.004, 0.022],     // cool shadow tint (display space)
     gain: [1.02, 1.01, 0.985],     // warm highlight tint
     vignette: 0.13,

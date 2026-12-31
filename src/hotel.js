@@ -201,13 +201,31 @@ export function buildHotel(scene) {
       wh.rotation.x = Math.PI / 2;
     }
     const car = group(g, 6.4, TOP, 1.3, -0.04, 'car');
-    box(car, 0.62, 0.2, 0.34, 0xd8483a, 0, 0.2, 0, { ol: 1.25 });
-    box(car, 0.36, 0.15, 0.3, 0xd8483a, -0.03, 0.36, 0, { ol: 1.25 });
-    box(car, 0.3, 0.06, 0.28, P.roofSnow, -0.03, 0.46, 0, { ol: 1.0 });
-    plane(car, 0.26, 0.11, T(P.glassDark), -0.03, 0.36, 0.155, { ol: false });
-    for (const sx of [-0.18, 0.18]) for (const sz of [-0.16, 0.16]) {
-      const wh = cyl(car, 0.07, 0.07, 0.05, 0x2c2f3a, sx, 0.07, sz, { ol: 1.0, seg: 10 });
-      wh.rotation.x = Math.PI / 2;
+    {
+      const hull = new THREE.Shape();
+      hull.moveTo(-0.36, 0.10); hull.lineTo(-0.36, 0.29); hull.lineTo(-0.20, 0.28);
+      hull.lineTo(-0.02, 0.28); hull.lineTo(0.10, 0.27); hull.lineTo(0.30, 0.245);
+      hull.lineTo(0.36, 0.22); hull.lineTo(0.36, 0.10); hull.lineTo(0.28, 0.055);
+      hull.lineTo(-0.28, 0.055); hull.closePath();
+      const hg = new THREE.ExtrudeGeometry(hull, { depth: 0.35, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.014, bevelSegments: 2, curveSegments: 3 });
+      hg.translate(0, 0, -0.175);
+      add(car, hg, T(0x8f3b31), 0, 0.02, 0, { ol: 1.15 });
+      const cab = new THREE.Shape();
+      cab.moveTo(-0.30, 0.285); cab.lineTo(-0.20, 0.425); cab.lineTo(0.03, 0.435); cab.lineTo(0.16, 0.295); cab.closePath();
+      const cg = new THREE.ExtrudeGeometry(cab, { depth: 0.29, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.008, bevelSegments: 1, curveSegments: 3 });
+      cg.translate(0, 0.01, -0.145);
+      add(car, cg, T(P.glassDark), 0, 0.02, 0, { ol: 0.9 });
+      box(car, 0.21, 0.04, 0.27, P.roofSnow, -0.08, 0.465, 0, { ol: 0.9 });
+      for (const s of [-1, 1]) {
+        box(car, 0.025, 0.05, 0.09, 0xf0dfae, 0.372, 0.175, s * 0.105, { ol: false });
+        box(car, 0.025, 0.045, 0.075, 0xa83a30, -0.372, 0.215, s * 0.105, { ol: false });
+      }
+      for (const sx of [-0.22, 0.22]) for (const sz of [-1, 1]) {
+        const wh = cyl(car, 0.078, 0.078, 0.05, 0x23262e, sx, 0.078, sz * 0.17, { ol: 0.9, seg: 14 });
+        wh.rotation.x = Math.PI / 2;
+        const hub = cyl(car, 0.036, 0.036, 0.056, P.steel, sx, 0.078, sz * 0.172, { ol: false, seg: 10 });
+        hub.rotation.x = Math.PI / 2;
+      }
     }
   }
   // benches + planters along the front of the plaza

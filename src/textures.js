@@ -7,35 +7,53 @@ export const tex = {};
 tex.snow = canvasTex(512, 512, (ctx, w, h) => {
   const r = rng(301);
   ctx.fillStyle = hex(P.snow); ctx.fillRect(0, 0, w, h);
-  for (let i = 0; i < 80; i++) {
-    ctx.fillStyle = r() > 0.5 ? 'rgba(188,212,246,0.30)' : 'rgba(255,255,255,0.55)';
-    const x = r() * w, y = r() * h, rad = 20 + r() * 64;
-    ctx.beginPath(); ctx.ellipse(x, y, rad, rad * (0.3 + r() * 0.4), r() * 3, 0, 7); ctx.fill();
+  // soft wind-sculpted mottling: low-contrast radial drifts instead of hard-edged patches
+  for (let i = 0; i < 72; i++) {
+    const x = r() * w, y = r() * h, rad = 26 + r() * 92;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+    const shade = r() > 0.45;
+    g.addColorStop(0, shade ? 'rgba(184,208,244,0.15)' : 'rgba(255,255,255,0.28)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(r() * 3.14); ctx.scale(1, 0.4 + r() * 0.42); ctx.translate(-x, -y);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rad, 0, 7); ctx.fill();
+    ctx.restore();
   }
   // wind ripples
-  ctx.strokeStyle = 'rgba(178,206,244,0.35)'; ctx.lineWidth = 2;
-  for (let i = 0; i < 46; i++) {
-    const x = r() * w, y = r() * h, l = 18 + r() * 42;
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + l / 2, y - 4 - r() * 3, x + l, y); ctx.stroke();
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 58; i++) {
+    ctx.strokeStyle = `rgba(178,206,244,${(0.09 + r() * 0.12).toFixed(3)})`;
+    ctx.lineWidth = 1 + r() * 2;
+    const x = r() * w, y = r() * h, l = 22 + r() * 58;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + l / 2, y - 3 - r() * 4, x + l, y + (r() - 0.5) * 6); ctx.stroke();
   }
-  for (let i = 0; i < 600; i++) {
-    ctx.fillStyle = r() > 0.4 ? 'rgba(255,255,255,0.9)' : 'rgba(158,194,240,0.45)';
-    ctx.beginPath(); ctx.arc(r() * w, r() * h, 0.7 + r() * 1.3, 0, 7); ctx.fill();
+  // granular sparkle
+  for (let i = 0; i < 900; i++) {
+    ctx.fillStyle = r() > 0.45 ? 'rgba(255,255,255,0.5)' : 'rgba(160,192,236,0.26)';
+    ctx.beginPath(); ctx.arc(r() * w, r() * h, 0.5 + r() * 1.1, 0, 7); ctx.fill();
   }
 }, { repeat: [4, 4] });
 
-// trampled snow (paths / roads / plaza)
+// trampled snow (paths / roads / plaza): faint drifts plus footprints rather than bright blotches
 tex.packedSnow = canvasTex(256, 256, (ctx, w, h) => {
   const r = rng(307);
-  ctx.fillStyle = '#dce9f8'; ctx.fillRect(0, 0, w, h);
-  for (let i = 0; i < 60; i++) {
-    ctx.fillStyle = r() > 0.5 ? 'rgba(196,216,244,0.5)' : 'rgba(250,253,255,0.8)';
-    const x = r() * w, y = r() * h, rad = 8 + r() * 26;
-    ctx.beginPath(); ctx.ellipse(x, y, rad, rad * 0.5, r() * 3, 0, 7); ctx.fill();
+  ctx.fillStyle = '#e0ebf8'; ctx.fillRect(0, 0, w, h);
+  for (let i = 0; i < 42; i++) {
+    const x = r() * w, y = r() * h, rad = 14 + r() * 44;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+    g.addColorStop(0, r() > 0.5 ? 'rgba(196,214,242,0.20)' : 'rgba(255,255,255,0.28)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(r() * 3.14); ctx.scale(1, 0.5 + r() * 0.4); ctx.translate(-x, -y);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rad, 0, 7); ctx.fill();
+    ctx.restore();
   }
-  for (let i = 0; i < 200; i++) {
-    ctx.fillStyle = 'rgba(150,182,226,0.5)';
-    ctx.beginPath(); ctx.ellipse(r() * w, r() * h, 1.2 + r() * 2.2, 0.8 + r() * 1.2, r() * 3, 0, 7); ctx.fill();
+  for (let i = 0; i < 110; i++) {
+    ctx.save();
+    ctx.translate(r() * w, r() * h); ctx.rotate(r() * 3.14);
+    ctx.fillStyle = 'rgba(162,190,232,0.18)';
+    ctx.beginPath(); ctx.ellipse(0, 0, 2.2 + r() * 3.6, 1.0 + r() * 1.5, 0, 0, 7); ctx.fill();
+    ctx.restore();
   }
 }, { repeat: [3, 3] });
 
@@ -153,10 +171,25 @@ tex.plaza = canvasTex(512, 512, (ctx, w, h) => {
       ctx.fillRect(i * cw + 2, j * rh + 2, cw - 4, 3);
     }
   }
-  for (let i = 0; i < 46; i++) {
-    ctx.fillStyle = r() > 0.4 ? 'rgba(244,249,255,0.92)' : 'rgba(214,228,247,0.8)';
-    const x = r() * w, y = r() * h, rad = 14 + r() * 44;
-    ctx.beginPath(); ctx.ellipse(x, y, rad, rad * (0.4 + r() * 0.45), r() * 3, 0, 7); ctx.fill();
+  for (let i = 0; i < 40; i++) {
+    const x = r() * w, y = r() * h, rad = 16 + r() * 52;
+    const rot = r() * 3, ry = rad * (0.32 + r() * 0.4);
+    const core = r() > 0.45 ? [247, 251, 255] : [222, 234, 250];
+    const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+    g.addColorStop(0, `rgba(${core[0]},${core[1]},${core[2]},${0.5 + r() * 0.32})`);
+    g.addColorStop(0.55, `rgba(${core[0]},${core[1]},${core[2]},0.26)`);
+    g.addColorStop(1, `rgba(${core[0]},${core[1]},${core[2]},0)`);
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(rot); ctx.scale(1, ry / rad); ctx.translate(-x, -y);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, rad, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  // worn slush along the tile joints
+  ctx.strokeStyle = 'rgba(126,140,162,0.16)'; ctx.lineWidth = 2;
+  for (let i = 0; i < 26; i++) {
+    const x = r() * w, y = r() * h;
+    ctx.beginPath(); ctx.ellipse(x, y, 18 + r() * 40, 6 + r() * 14, r() * 3, 0, 7); ctx.stroke();
   }
 }, { repeat: [3, 2] });
 
@@ -278,6 +311,8 @@ export function facadeTex({ base, dark = 0x35506e, lit = 0.16, floors = 17, cols
     for (let f = 0; f < floors; f++) {
       const y = f * fh;
       const wy = y + fh * (1 - band) * 0.5, wh = fh * band;
+      ctx.fillStyle = `rgba(${r() > 0.5 ? '255,255,250' : '24,28,18'},${0.02 + r() * 0.04})`;
+      ctx.fillRect(0, y, w, fh);
       for (let c = 0; c < cols; c++) {
         const x = c * cw;
         const isLit = r() < lit;
@@ -292,6 +327,12 @@ export function facadeTex({ base, dark = 0x35506e, lit = 0.16, floors = 17, cols
           ctx.fillStyle = g; ctx.fillRect(x + cw * 0.09, wy, cw * 0.82, wh);
         }
       }
+      // balcony slab + balusters so the tower wall is not one flat sheet
+      const by = wy + wh;
+      ctx.fillStyle = 'rgba(255,255,250,0.22)'; ctx.fillRect(0, by, w, 2.4);
+      ctx.fillStyle = 'rgba(26,30,38,0.34)';
+      for (let bx = 4; bx < w - 2; bx += 7) ctx.fillRect(bx, by + 2.4, 1.5, 5.2);
+      ctx.fillStyle = 'rgba(236,238,230,0.34)'; ctx.fillRect(0, by + 2.4, w, 1.3);
       ctx.fillStyle = 'rgba(30,34,14,0.30)'; ctx.fillRect(0, y + fh - 1.6, w, 1.6);
       ctx.fillStyle = trim; ctx.globalAlpha = 0.55; ctx.fillRect(0, y + fh - 3.6, w, 1.6); ctx.globalAlpha = 1;
     }

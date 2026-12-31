@@ -64,8 +64,8 @@ export function buildVillage(scene) {
       const px = s * 1.45, pz = 0.15;
       cyl(arch, 0.028, 0.036, 2.5, P.steel, px, 1.25, pz, { ol: 1.15, seg: 8 });
       add(arch, new THREE.SphereGeometry(0.05, 8, 6), P.gold ? 0xd9b25a : 0xd9b25a, px, 2.53, pz, { ol: 1.0 });
-      const fg = plane(arch, 0.78, 0.46, T(col, { side: THREE.DoubleSide }), px + s * 0.42, 2.22, pz, { ol: false });
-      fg.geometry.translate(-0.39 * s, 0, 0);
+      const fg = plane(arch, 0.3, 0.95, T(col, { side: THREE.DoubleSide }), px + s * 0.19, 2.0, pz, { ol: false });
+      fg.geometry.translate(-0.15 * s, 0, 0);
       flags.push({ fg, ph: s * 1.3 });
       // snow at pole base
       add(arch, new THREE.SphereGeometry(0.16, 8, 6), P.roofSnow, px, 0.05, pz, { ol: 1.0 }).scale.set(1, 0.45, 1);

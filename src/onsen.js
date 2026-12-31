@@ -65,14 +65,14 @@ export function buildOnsen(scene) {
   const [bx, bz] = ONSEN.bath;
   const pool = group(g, bx, 0, bz, 0, 'rotenburo');
   // milky hot water
-  const wmat = new THREE.MeshToonMaterial({ color: 0x9adcf2, emissive: 0x1a6684, gradientMap: T(0xffffff).gradientMap });
+  const wmat = new THREE.MeshToonMaterial({ color: 0x8fc9d4, emissive: 0x124c58, gradientMap: T(0xffffff).gradientMap });
   const water = add(pool, new THREE.CircleGeometry(0.76, 28), wmat, 0, 0.2, 0, { rx: -Math.PI / 2, ol: false, cast: false });
   const wring = torus(pool, 0.74, 0.045, 0xd8f2fb, 0, 0.2, 0, { rx: Math.PI / 2, seg: 28, rseg: 6, ol: false, cast: false, mat: T(0xe4f6fd, { emissive: 0x3a8aa8 }) });
   // rippling glow on the water (animated)
   const shimmer = glow(pool, 0xbff0ff, 1.0, 0, 0.28, 0, 0.4);
   onUpdate((t) => {
     const k = 0.5 + 0.5 * Math.sin(t * 1.3);
-    shimmer.material.opacity = 0.26 + 0.22 * k;
+    shimmer.material.opacity = 0.15 + 0.13 * k;
     const s = 1.0 + 0.1 * Math.sin(t * 0.9 + 1.0);
     shimmer.scale.set(s, s * 0.7, 1);
     water.rotation.z = Math.sin(t * 0.4) * 0.02;

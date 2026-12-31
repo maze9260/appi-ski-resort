@@ -20,7 +20,7 @@ export const P = {
   woodDark: 0x5a3d2c, wood: 0x7d5840, woodMid: 0x966a4a, woodLight: 0xc79463, woodPale: 0xdcb98c,
   birch: 0xf0ece2, birchShade: 0xc9c4ba, birchMark: 0x4b4650, bark: 0x6e5648, larch: 0x7a6252,
   fir: 0x2e5e63, firMid: 0x3c7672, firDark: 0x22454f, frosted: 0xdfeef6, snowCap: 0xfbfdff,
-  hotel: 0xd2cf4e, hotelLight: 0xe3e070, hotelDark: 0xa8a636, hotelShade: 0xb9b644,
+  hotel: 0xc8bf6b, hotelLight: 0xdad389, hotelDark: 0xa29a52, hotelShade: 0xb5ad5f,
   hotelWindow: 0x35506e, hotelWindowLit: 0xffd98a, hotelTrim: 0xf0f3ec,
   brownHotel: 0x6f4038, brownHotelDark: 0x53302c, brownHotelTrim: 0xd9c9b4,
   greyWall: 0x9a9da6, greyLight: 0xc2c6ce,
@@ -29,13 +29,13 @@ export const P = {
   gondola: 0x2f5fb8, gondolaLight: 0x4c86e0, gondolaBody: 0xf2f5fa, gondolaRed: 0xd8483a, gondolaYellow: 0xf2c53d,
   steel: 0x8d98aa, steelDark: 0x5d6980, cable: 0x3a4152,
   red: 0xd8432a, redDeep: 0xa92c1e, orange: 0xf08a3c, yellow: 0xf4c63e, pink: 0xf08fa8, mint: 0x7fd0bd,
-  pastelYellow: 0xf6dc82, pastelPink: 0xf3b7bf, pastelBlue: 0xa9cdf0, pastelMint: 0xa8dcc8, pastelCream: 0xf4ead2, pastelLilac: 0xc9b8e8,
+  pastelYellow: 0xe2d2ae, pastelPink: 0xdcc2b8, pastelBlue: 0xaebfd0, pastelMint: 0xb6c9bc, pastelCream: 0xeae1cd, pastelLilac: 0xc2bbcd,
   trainBody: 0xd9dee6, trainStripe: 0x2c6eb5, trainGreen: 0x3f9e6e, trainRoof: 0x6d7688,
   warmLight: 0xffd27a, warmGlow: 0xffc76a, neon: 0xff7a52,
   skin: 0xf6d6b8, hairDark: 0x3a2f33,
   cowBlack: 0x35302f, cowWhite: 0xf5f1e8, cowPink: 0xf0b8b0,
   fox: 0xe07a3c, foxLight: 0xf7efe0, foxDark: 0x3a2c28,
-  flagRed: 0xe0453a, flagBlue: 0x3f78d0, flagYellow: 0xf4c63e, flagGreen: 0x45b07c, flagOrange: 0xf08a3c, flagWhite: 0xfaf7ef,
+  flagRed: 0xbb4a3c, flagBlue: 0x4a6f9e, flagYellow: 0xd9b45f, flagGreen: 0x5c8f72, flagOrange: 0xc87a3c, flagWhite: 0xfaf7ef,
   noren: 0xc23a2e, norenText: 0xf7f1e0,
   smoke: 0xf2f4f8,
 };
@@ -91,7 +91,11 @@ function makeGradientMap(levels) {
   tex.needsUpdate = true;
   return tex;
 }
-export const gradientMap = makeGradientMap([0.44, 0.68, 0.87, 1.0]);
+export const gradientMap = (() => {
+  const ramp = [];
+  for (let i = 0; i < 16; i++) { const u = i / 15; ramp.push(0.46 + 0.54 * Math.pow(u, 0.9)); }
+  return makeGradientMap(ramp);
+})();
 
 const matCache = new Map();
 export function T(color, opts) {
@@ -176,8 +180,10 @@ export function ensureSmoothNormals(geo) {
 }
 
 export const DEFAULT_OUTLINE = 1.6;
+export const OUTLINE_SCALE = 0.6;
 export function outline(obj, width = DEFAULT_OUTLINE, color = P.ink) {
   if (width === false || width === 0) return obj;
+  width *= OUTLINE_SCALE;
   if (Array.isArray(obj)) { obj.forEach((o) => outline(o, width, color)); return obj; }
   if (obj.isInstancedMesh) {
     const hull = new THREE.InstancedMesh(obj.geometry, hullMat(width, color), obj.count);
