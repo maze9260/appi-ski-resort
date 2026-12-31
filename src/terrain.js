@@ -205,28 +205,127 @@ export function buildTerrain(scene) {
     flag.scale.x = 0.92 + 0.08 * Math.sin(t * 6.1);
   });
 
-  // --- Mt. Iwate & far ridges (backdrop behind the diorama) ---
-  const iwateTex = canvasTex(512, 256, (ctx, w, h) => {
-    const r = rng(1213);
-    const g0 = ctx.createLinearGradient(0, 0, 0, h);
-    g0.addColorStop(0, '#8fb2e8'); g0.addColorStop(1, '#b9d2f2');
-    ctx.fillStyle = g0; ctx.fillRect(0, 0, w, h);
-    // snow couloirs running down from the summit (top of texture)
-    for (let i = 0; i < 40; i++) {
-      const x = r() * w, wd = 6 + r() * 22, len = h * (0.45 + r() * 0.5);
-      ctx.fillStyle = `rgba(246,251,255,${0.5 + r() * 0.45})`;
-      ctx.beginPath(); ctx.moveTo(x - wd * 0.18, 0); ctx.lineTo(x + wd * 0.18, 0);
-      ctx.lineTo(x + wd * (0.6 + r() * 0.5), len); ctx.lineTo(x - wd * (0.6 + r() * 0.5), len); ctx.closePath(); ctx.fill();
+  // --- 岩手山 & far range: one continuous heightfield behind the diorama ---
+  const h2 = (ix, iz) => { const n = Math.sin(ix * 127.1 + iz * 311.7 + 7.3) * 43758.5453; return n - Math.floor(n); };
+  const vn = (x, z) => {
+    const xi = Math.floor(x), zi = Math.floor(z), u = x - xi, v = z - zi;
+    const su = u * u * (3 - 2 * u), sv = v * v * (3 - 2 * v);
+    return (h2(xi, zi) * (1 - su) + h2(xi + 1, zi) * su) * (1 - sv) + (h2(xi, zi + 1) * (1 - su) + h2(xi + 1, zi + 1) * su) * sv;
+  };
+  // ridged noise: crest lines of value noise squared, 4 octaves
+  const ridged = (x, z) => {
+    let a = 0, amp = 1, tot = 0, f = 0.075;
+    for (let o = 0; o < 4; o++) {
+      const r = 1 - Math.abs(2 * vn(x * f + o * 13.7, z * f + o * 7.1) - 1);
+      a += amp * r * r; tot += amp; amp *= 0.52; f *= 2.07;
     }
-  });
-  const iwateMat = new THREE.MeshToonMaterial({ color: 0xffffff, map: iwateTex, fog: false });
+    return a / tot;
+  };
+  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // peaks: [x, z, radius, height, profile exponent] — 岩手山 first (with its crater crown)
+  const PEAKS = [
+    [-11, -53, 28, 27.5, 1.42],
+    [-1.5, -46, 13, 13, 1.25],
+    [20, -57, 21, 15.5, 1.3],
+    [41, -57, 19, 12, 1.25],
+    [58, -62, 16, 9, 1.2],
+    [4, -69, 30, 6.5, 1.1],
+    [34, -71, 28, 6.5, 1.1],
+    [-30, -69, 28, 6, 1.1],
+  ];
+  const rangeH = (x, z) => {
+    let h = 0;
+    for (let k = 0; k < PEAKS.length; k++) {
+      const [px, pz, R, H, pw] = PEAKS[k];
+      const dx = x - px, dz = z - pz;
+      const d = Math.hypot(dx, dz);
+      if (d >= R) continue;
+      let v = H * Math.pow(1 - d / R, pw);
+      if (k === 0) {
+        // ruffled crater rim round the main summit bowl
+        const th = Math.atan2(dz, dx);
+        v += Math.exp(-Math.pow((d - 4.4) / 1.8, 2)) * (1.9 + 1.4 * Math.cos(th * 7 + 0.6) + 0.8 * Math.cos(th * 13 - 1.1));
+        v -= Math.exp(-Math.pow(d / 2.7, 2)) * 3.6;
+      }
+      if (v > h) h = v;
+    }
+    if (h > 0.05) {
+      h += (ridged(x + 40, z - 12) - 0.44) * (0.32 * h + 1.7);  // buttress crests and gullies, exaggerated with height
+      h += (vn(x * 0.85 + 5, z * 0.85 + 9) - 0.5) * 0.7;
+    }
+    // taper down to the base plane at every border; the mist bank hides where it meets the sky.
+    // the front foot wanders in z by a few units with noise so the ramp has no straight edge
+    const foot = -33 + (vn(x * 0.085 + 2.3, 1.7) - 0.5) * 8;
+    const tz = sm(foot, foot - 12, z);
+    // left end sinks over a long distance so no ridge is cut off by a wall; right end is out of frame anyway
+    const sideX = x < 0 ? sm(-50, -32, x) : sm(80, 62, x);
+    // the apron in front of the foot dips a little under the mist bank and wanders, so its border is no straight line
+    return h * tz * sm(-84, -76, z) * sideX - (1 - tz) * (1.4 + 1.4 * vn(x * 0.12 + 5, z * 0.3 + 2));
+  };
+  const rgeo = new THREE.PlaneGeometry(130, 56, 196, 100);
+  rgeo.rotateX(-Math.PI / 2);
+  rgeo.translate(16, 0, -56);
+  const rpos = rgeo.attributes.position;
+  for (let i = 0; i < rpos.count; i++) rpos.setY(i, rangeH(rpos.getX(i), rpos.getZ(i)));
+  rgeo.computeVertexNormals();
+  // vertex paint: snow with cool drifts, rock ribs where it is steep, high and patchy, haze at the foot
+  const rn = rgeo.attributes.normal;
+  const rcol = new Float32Array(rpos.count * 3);
+  const cSnow = new THREE.Color(0xf6fafe), cDrift = new THREE.Color(0xdbe6f4);
+  const cRock = new THREE.Color(0x566174), cRockWarm = new THREE.Color(0x655659), cHaze = new THREE.Color(0xbdd2ec);
+  const cc = new THREE.Color();
+  for (let i = 0; i < rpos.count; i++) {
+    const x = rpos.getX(i), y = rpos.getY(i), z = rpos.getZ(i);
+    const slope = 1 - Math.max(0, Math.min(1, rn.getY(i)));
+    const drift = vn(x * 0.24 + 11, z * 0.24 - 5);
+    cc.copy(cSnow).lerp(cDrift, sm(0.45, 0.85, drift) * 0.7);
+    const patch = vn(x * 0.36 + 3.1, z * 0.36 - 1.7) * 0.6 + ridged(x + 40, z - 12) * 0.4;
+    const rk = Math.min(1, sm(0.12, 0.36, slope) * sm(9, 15, y) * (0.28 + 0.9 * sm(0.5, 0.78, patch + 0.22 * sm(0.5, 0.9, slope))) * 1.35);
+    cc.lerp(vn(x * 0.21 - 7, z * 0.21 + 4) > 0.62 ? cRockWarm : cRock, rk);
+    cc.lerp(cHaze, (1 - sm(-1, 8, y)) * 0.5);
+    rcol[i * 3] = cc.r; rcol[i * 3 + 1] = cc.g; rcol[i * 3 + 2] = cc.b;
+  }
+  rgeo.setAttribute('color', new THREE.BufferAttribute(rcol, 3));
+  const rangeMat = new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true, fog: false, gradientMap: T(0xffffff).gradientMap });
+  const rm = new THREE.Mesh(rgeo, rangeMat);
+  rm.position.set(0, -1.5, 0);
+  rm.castShadow = false; rm.receiveShadow = false;
+  rm.name = 'iwate-range';
   const far = group(g, 0, 0, 0, 0, 'iwate');
-  add(far, new THREE.ConeGeometry(20, 27, 40, 1), iwateMat, -12, 12.0, -46, { ol: false, cast: false, recv: false, ry: 0.4 });
-  add(far, new THREE.ConeGeometry(26, 14, 36, 1), iwateMat, 12, 6.2, -54, { ol: false, cast: false, recv: false, ry: 1.9 });
-  add(far, new THREE.ConeGeometry(15, 9.5, 32, 1), iwateMat, -31, 4.2, -42, { ol: false, cast: false, recv: false, ry: 2.8 });
-  add(far, new THREE.ConeGeometry(22, 11, 32, 1), iwateMat, 33, 4.7, -47, { ol: false, cast: false, recv: false, ry: 0.9 });
-  // snow plume drifting off the summit
-  glow(far, 0xffffff, 9, -12, 26.5, -46, 0.35);
+  far.add(rm);
+  // snow plume off the summit
+  glow(far, 0xffffff, 10, -11, 27.6, -53, 0.35);
+  // low mist bank pooling round the range's feet, hiding where the backdrop meets the sky
+  const mistTex = canvasTex(512, 128, (ctx, w, h) => {
+    const r = rng(1313);
+    for (let i = 0; i < 110; i++) {
+      const x = w * (0.13 + r() * 0.74), y = h * (0.26 + r() * 0.48), rx = 22 + r() * 56, ry = 6 + r() * 15;
+      ctx.save(); ctx.translate(x, y); ctx.scale(rx, ry);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, `rgba(255,255,255,${0.2 + r() * 0.26})`);
+      g.addColorStop(0.6, 'rgba(255,255,255,0.09)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.fill(); ctx.restore();
+    }
+    // fade every border to fully transparent so the sheet has no visible edge
+    ctx.globalCompositeOperation = 'destination-in';
+    const gv = ctx.createLinearGradient(0, 0, 0, h);
+    gv.addColorStop(0, 'rgba(0,0,0,0)'); gv.addColorStop(0.24, 'rgba(0,0,0,1)'); gv.addColorStop(0.76, 'rgba(0,0,0,1)'); gv.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = gv; ctx.fillRect(0, 0, w, h);
+    const gh = ctx.createLinearGradient(0, 0, w, 0);
+    gh.addColorStop(0, 'rgba(0,0,0,0)'); gh.addColorStop(0.09, 'rgba(0,0,0,1)'); gh.addColorStop(0.91, 'rgba(0,0,0,1)'); gh.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = gh; ctx.fillRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'source-over';
+  });
+  const mist = new THREE.Mesh(
+    new THREE.PlaneGeometry(176, 34),
+    new THREE.MeshBasicMaterial({ map: mistTex, transparent: true, depthWrite: false, fog: false, opacity: 0.95, color: 0xf3f8fe }),
+  );
+  mist.rotation.x = -Math.PI / 2;
+  mist.position.set(0, -1.2, -36);
+  mist.renderOrder = 2;
+  mist.name = 'range-mist';
+  far.add(mist);
 
   return { g, summitY: sy };
 }
